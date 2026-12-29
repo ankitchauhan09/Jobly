@@ -44,37 +44,35 @@ The `Backend/` directory currently contains these service modules:
 - `SkillService` — skills management.
 - `UserService` — user accounts.
 
-## Architecture (high-level)
+## Backend API and event integrations
 
-```mermaid
-flowchart TB
-    UI[React frontend] --> GW[Spring Cloud Gateway / API entry point]
-    GW --> AUTH[Auth service]
-    GW --> JOB[Job and application services]
-    GW --> PROFILE[User and profile services]
-    GW --> COMPANY[Company service]
-    GW --> MENTOR[Mentorship service]
-    JOB -. events .-> K[Apache Kafka]
-    K -. notifications .-> N[Notification service]
-    UI <--> CHAT[Chat / real-time communication]
-    UI <--> RTC[WebRTC video communication]
-    DISC[Discovery service] --- GW
-```
+The following entry points are declared in the Spring controllers; paths are service-local, not gateway routes.
 
-This is a conceptual view based on the repository's documented components and service names, not a deployment diagram. Verify actual routes, event flows, and service dependencies in source before relying on it operationally.
+| Service | Example controller endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/validate` |
+| Job | `GET /jobs/search`, `GET /jobs/skills/{skill}`, `POST /jobs` |
+| Job application | `POST /job-application/submit` (multipart), `GET /job-application/is-applied/{jobId}/{userId}` |
+| Company | `POST /companies/add`, `GET /companies/all` |
+| Mentor | `POST /mentor/register`, `POST /mentor/session/login`, `GET /mentor/all-bookings/{userId}/{mentorId}` |
+| Chat | `GET /chats/all/{senderId}/{receiverId}`; WebSocket message mapping `/chat/private` |
+| Notification | `GET /sse/notifications/{topic}` (server-sent events) |
+| Payment | `POST /payment/create-order`, `POST /payment/validate` |
+
+Source-level integrations include Kafka publishing from chat and mentorship services, reactive Kafka notification processing, Google Drive support in user and job-application services, and Razorpay order creation/validation. The discovery module provides a service registration component. A standalone gateway module is not present in this repository, so gateway routing is not represented as an implemented deployment.
 
 ## Technology Stack
 
 | Area | Technologies documented in this project |
 |---|---|
-| Frontend | React, GSAP |
-| Backend | Spring Boot, Spring WebFlux, Spring Cloud Gateway, OpenFeign |
+| Frontend | React 18, Vite 5, GSAP |
+| Backend | Spring Boot, Spring WebFlux, OpenFeign |
 | Security | Spring Security, Keycloak, OAuth 2.0 |
 | Messaging | Apache Kafka |
 | Real-time | WebSocket, Server-Sent Events, WebRTC |
-| Data | MySQL, distributed caching |
+| Data | MySQL, Spring Data, R2DBC |
 | Integrations | Google Drive API, Razorpay |
-| Infrastructure concepts | Service discovery, API gateway, load balancing, containerization |
+| Infrastructure concepts | Service discovery; gateway and container deployment are not provided as standalone modules here |
 
 ## Repository Structure
 
@@ -104,7 +102,7 @@ Jobly/
 
 The original project setup notes list:
 - Java 17+
-- Node.js 14+
+- Node.js 18+ (Vite 5 development tooling)
 - MySQL 8+
 - Apache Kafka
 - Keycloak
@@ -135,8 +133,10 @@ On Windows, use the Maven wrapper script `mvnw.cmd` where available.
 ```bash
 cd Frontend/sih_frontend
 npm install
-npm start
+npm run dev
 ```
+
+The frontend also provides `npm run build` and `npm run lint` scripts. Use the development URL printed by Vite.
 
 ### Configuration and security
 
